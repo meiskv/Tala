@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "AAC",
+  "project_id": "dc73b444-1b2d-4697-b888-58ff35a4c013"
+}
