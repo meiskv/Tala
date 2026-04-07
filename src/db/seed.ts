@@ -143,19 +143,15 @@ const SEED_SYMBOLS = [
   { id: "sym-alldone", label: "All Done", arasaacId: 28429, category: "descriptors" },
 ] as const;
 
-export async function seedDatabase(
-  onProgress?: (done: number, total: number) => void
-): Promise<void> {
+export async function seedDatabase(): Promise<void> {
   const db = await getDatabase();
 
-  // Clear any partial seed data
   await db.runAsync("DELETE FROM buttons");
   await db.runAsync("DELETE FROM boards");
   await db.runAsync("DELETE FROM symbols");
   await db.runAsync("DELETE FROM categories");
   await db.runAsync("DELETE FROM user_profiles");
 
-  // 1. Insert categories
   for (const cat of DEFAULT_CATEGORIES) {
     await insertCategory({
       id: cat.id,
@@ -166,7 +162,6 @@ export async function seedDatabase(
     });
   }
 
-  // 2. Create one board per category
   for (const cat of DEFAULT_CATEGORIES) {
     await insertBoard({
       id: `board-${cat.id}`,
@@ -177,7 +172,6 @@ export async function seedDatabase(
     });
   }
 
-  // 3. Insert all symbols
   for (const sym of SEED_SYMBOLS) {
     await insertSymbol({
       id: sym.id,
@@ -188,7 +182,6 @@ export async function seedDatabase(
     });
   }
 
-  // 4. Insert buttons — one per symbol on its category's board
   const categoryIndexes: Record<string, number> = {};
   for (const sym of SEED_SYMBOLS) {
     const position = categoryIndexes[sym.category] ?? 0;
@@ -207,7 +200,6 @@ export async function seedDatabase(
     });
   }
 
-  // 5. Create default user profile
   await insertProfile({
     id: "default",
     name: "User",
@@ -217,8 +209,11 @@ export async function seedDatabase(
     gridCols: 5,
     isActive: true,
   });
+}
 
-  // 6. Download all symbol images
+export async function downloadSeedSymbols(
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
   const uniqueArasaacIds = [
     ...new Set(SEED_SYMBOLS.map((s) => s.arasaacId)),
   ];

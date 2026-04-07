@@ -1,4 +1,4 @@
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useSentenceStore } from "@/shared/hooks/useSentenceStore";
@@ -9,12 +9,20 @@ export function SentenceStrip() {
   const removeLastSymbol = useSentenceStore((s) => s.removeLastSymbol);
   const clear = useSentenceStore((s) => s.clear);
   const { speakSentence } = useTTS();
+  const { height, width } = useWindowDimensions();
+
+  const stripHeight = Math.round(Math.max(60, height * 0.11));
+  const symbolCardW = Math.round(Math.max(48, width * 0.055));
+  const symbolCardH = Math.round(stripHeight - 12);
+  const symbolImgSize = Math.round(symbolCardH * 0.58);
+  const actionBtnSize = Math.round(Math.max(40, stripHeight * 0.65));
+  const iconSize = Math.round(actionBtnSize * 0.5);
 
   return (
     <View
       style={{
         flexDirection: "row",
-        height: 72,
+        height: stripHeight,
         backgroundColor: "#FAFAFA",
         borderBottomWidth: 1,
         borderBottomColor: "#E0E0E0",
@@ -33,8 +41,8 @@ export function SentenceStrip() {
           <View
             style={{
               alignItems: "center",
-              width: 56,
-              height: 60,
+              width: symbolCardW,
+              height: symbolCardH,
               justifyContent: "center",
               backgroundColor: "#FFF",
               borderRadius: 8,
@@ -42,25 +50,28 @@ export function SentenceStrip() {
               borderColor: "#E0E0E0",
               padding: 2,
             }}
+            accessible
+            accessibilityLabel={item.label}
+            accessibilityRole="image"
           >
             {item.imagePath ? (
               <Image
                 source={{ uri: item.imagePath }}
-                style={{ width: 36, height: 36 }}
+                style={{ width: symbolImgSize, height: symbolImgSize }}
                 contentFit="contain"
               />
             ) : (
               <View
                 style={{
-                  width: 36,
-                  height: 36,
+                  width: symbolImgSize,
+                  height: symbolImgSize,
                   backgroundColor: "#EEE",
                   borderRadius: 6,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Text style={{ fontSize: 14, color: "#999" }}>?</Text>
+                <Text style={{ fontSize: symbolImgSize * 0.38, color: "#999" }}>?</Text>
               </View>
             )}
             <Text
@@ -72,7 +83,10 @@ export function SentenceStrip() {
           </View>
         )}
         ListEmptyComponent={
-          <Text style={{ color: "#BBB", fontSize: 16, paddingLeft: 8 }}>
+          <Text
+            style={{ color: "#BBB", fontSize: 16, paddingLeft: 8 }}
+            accessibilityLabel="Sentence strip is empty. Tap symbols to build a sentence."
+          >
             Tap symbols to build a sentence...
           </Text>
         }
@@ -85,6 +99,8 @@ export function SentenceStrip() {
           onPress={speakSentence}
           label="Speak sentence"
           disabled={symbols.length === 0}
+          size={actionBtnSize}
+          iconSize={iconSize}
         />
         <ActionButton
           icon="backspace"
@@ -92,6 +108,8 @@ export function SentenceStrip() {
           onPress={removeLastSymbol}
           label="Delete last"
           disabled={symbols.length === 0}
+          size={actionBtnSize}
+          iconSize={iconSize}
         />
         <ActionButton
           icon="trash"
@@ -99,6 +117,8 @@ export function SentenceStrip() {
           onPress={clear}
           label="Clear all"
           disabled={symbols.length === 0}
+          size={actionBtnSize}
+          iconSize={iconSize}
         />
       </View>
     </View>
@@ -111,21 +131,25 @@ function ActionButton({
   onPress,
   label,
   disabled,
+  size,
+  iconSize,
 }: {
   icon: string;
   color: string;
   onPress: () => void;
   label: string;
   disabled: boolean;
+  size: number;
+  iconSize: number;
 }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       style={{
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         backgroundColor: disabled ? "#E0E0E0" : color,
         alignItems: "center",
         justifyContent: "center",
@@ -133,7 +157,7 @@ function ActionButton({
       accessibilityLabel={label}
       accessibilityRole="button"
     >
-      <Ionicons name={icon as any} size={24} color="#FFF" />
+      <Ionicons name={icon as any} size={iconSize} color="#FFF" />
     </Pressable>
   );
 }

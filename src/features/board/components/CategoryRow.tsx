@@ -1,4 +1,4 @@
-import { FlatList, Text, View, useWindowDimensions } from "react-native";
+import { FlatList, Text, View, useWindowDimensions, PixelRatio } from "react-native";
 import { useCallback, useMemo } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { SymbolButton } from "@/shared/components/SymbolButton";
@@ -14,7 +14,6 @@ interface CategoryRowProps {
 
 const CARD_GAP = 8;
 const ROW_PADDING_H = 12;
-const LABEL_HEIGHT = 32;
 
 function toLightTint(hex: string): string {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -28,17 +27,22 @@ function toLightTint(hex: string): string {
 }
 
 export function CategoryRow({ category, buttons }: CategoryRowProps) {
-  const { height } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const addSymbol = useSentenceStore((s) => s.addSymbol);
 
-  // Calculate card size based on fitting ~3 rows in the visible area
   const lightBg = useMemo(() => toLightTint(category.color), [category.color]);
 
+  const labelHeight = useMemo(() => Math.round(28 * fontScale), [fontScale]);
+
   const cardSize = useMemo(() => {
-    const availableHeight = height - 72 - 60; // minus sentence strip and tab bar
-    const rowHeight = (availableHeight - LABEL_HEIGHT * 3) / 3;
-    return Math.min(Math.floor(rowHeight - CARD_GAP), 88);
-  }, [height]);
+    const sentenceStripH = Math.round(height * 0.11);
+    const tabBarH = Math.round(height * 0.08);
+    const availableHeight = height - sentenceStripH - tabBarH;
+    const rowHeight = (availableHeight - labelHeight * 3) / 3;
+    const maxByHeight = Math.floor(rowHeight - CARD_GAP);
+    const maxByWidth = Math.floor(width * 0.15);
+    return Math.min(maxByHeight, maxByWidth, PixelRatio.roundToNearestPixel(width * 0.12));
+  }, [height, width, labelHeight]);
 
   const handlePress = useCallback(
     (button: ButtonWithImage) => {
@@ -63,8 +67,11 @@ export function CategoryRow({ category, buttons }: CategoryRowProps) {
           flexDirection: "row",
           alignItems: "center",
           paddingHorizontal: ROW_PADDING_H,
-          height: LABEL_HEIGHT,
+          height: labelHeight,
         }}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={category.name}
       >
         <View
           style={{
@@ -91,6 +98,7 @@ export function CategoryRow({ category, buttons }: CategoryRowProps) {
         data={buttons}
         keyExtractor={(item) => item.id}
         showsHorizontalScrollIndicator={false}
+        accessibilityLabel={`${category.name} symbols`}
         contentContainerStyle={{
           paddingHorizontal: ROW_PADDING_H,
           gap: CARD_GAP,

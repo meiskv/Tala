@@ -18,12 +18,30 @@ export function isSymbolCached(arasaacId: number): boolean {
   return file.exists;
 }
 
+async function downloadSymbolWithRetry(
+  arasaacId: number,
+  maxAttempts = 3
+): Promise<string> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const url = getSymbolImageUrl(arasaacId);
+      const destination = new Directory(symbolsDir);
+      const file = await File.downloadFileAsync(url, destination);
+      return file.uri;
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxAttempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function downloadSymbol(arasaacId: number): Promise<string> {
   ensureSymbolsCacheDir();
-  const url = getSymbolImageUrl(arasaacId);
-  const destination = new Directory(symbolsDir);
-  const file = await File.downloadFileAsync(url, destination);
-  return file.uri;
+  return downloadSymbolWithRetry(arasaacId);
 }
 
 export async function downloadSymbolBatch(
@@ -33,19 +51,18 @@ export async function downloadSymbolBatch(
   ensureSymbolsCacheDir();
   const total = arasaacIds.length;
   let done = 0;
-  const batchSize = 5;
+  const batchSize = 10;
 
   for (let i = 0; i < total; i += batchSize) {
     const batch = arasaacIds.slice(i, i + batchSize);
     await Promise.all(
       batch.map(async (id) => {
         try {
-          const cached = isSymbolCached(id);
-          if (!cached) {
-            await downloadSymbol(id);
+          if (!isSymbolCached(id)) {
+            await downloadSymbolWithRetry(id);
           }
         } catch (error) {
-          console.warn(`Failed to download symbol ${id}:`, error);
+          console.warn(`Failed to download symbol ${id} after retries:`, error);
         }
         done++;
         onProgress?.(done, total);
